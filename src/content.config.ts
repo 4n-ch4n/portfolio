@@ -8,7 +8,8 @@ const projects = defineCollection({
     id: z.string(),
     order: z.number(),
     title: z.string(),
-    kind: z.enum(["personal", "work"]),
+    kind: z.enum(["personal", "work", "challenge"]),
+    date: z.string(),
     stack: z.array(z.string()).min(1),
     body: z.array(z.string()).min(1),
     repo: z.url().optional(),
@@ -20,19 +21,23 @@ const experience = defineCollection({
   loader: file("src/data/experience.json"),
   schema: z.object({
     id: z.string(),
+    order: z.number(),
     company: z.string(),
     role: z.string(),
     startDate: z.string(),
     endDate: z.string(),
     location: z.string(),
-    url: z.url(),
-    highlights: z.array(
-      z.object({
-        title: z.string(),
-        body: z.string(),
-      }),
-    ),
-    skillsUsed: z.array(z.string()).min(1),
+    url: z.url().optional(),
+    summary: z.string(),
+    highlights: z
+      .array(
+        z.object({
+          title: z.string(),
+          body: z.string(),
+        }),
+      )
+      .default([]),
+    skillsUsed: z.array(z.string()).default([]),
   }),
 });
 

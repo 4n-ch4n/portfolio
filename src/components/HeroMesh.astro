@@ -2,7 +2,7 @@
 import HeroTopology from "./HeroTopology.astro";
 ---
 
-<figure class="space-y-3">
+<figure>
   <div class="relative w-full" style="aspect-ratio: 7 / 6;" data-hero-mesh>
     <div class="absolute inset-0 grid place-items-center" data-mesh-fallback>
       <HeroTopology />
@@ -11,34 +11,75 @@ import HeroTopology from "./HeroTopology.astro";
       class="absolute inset-0 block h-full w-full opacity-0 transition-opacity duration-700"
       data-mesh-canvas
       aria-hidden="true"></canvas>
-    <div class="pointer-events-none absolute inset-0" data-mesh-labels></div>
+    <div
+      class="pointer-events-none absolute inset-0"
+      data-mesh-labels
+      aria-hidden="true"
+    >
+    </div>
   </div>
 
   <figcaption class="font-mono text-xs leading-relaxed text-muted">
-    <span class="text-body">an-microservices</span> — a request routed through the
-    gateway to a service and its datastore
+    My store backend: each dot is a request going through the gateway and NATS
+    to a service and its database.
   </figcaption>
 </figure>
 
 <style>
   :global([data-mesh-label]) {
     position: absolute;
-    transform: translate(-50%, 10px);
+    /* --gap is the node's on-screen radius, so the label always sits below the
+       glow. A background box here would cut the node in half. */
+    transform: translate(-50%, var(--gap, 10px));
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.01em;
+    font-weight: 500;
     white-space: nowrap;
     color: var(--color-ink);
-    background: color-mix(in srgb, var(--color-surface) 78%, transparent);
-    padding: 1px 5px;
-    border-radius: 3px;
+    text-shadow:
+      0 0 2px var(--color-raised),
+      0 0 3px var(--color-raised),
+      0 0 5px var(--color-raised),
+      0 0 9px var(--color-raised);
     opacity: 0;
     transition: opacity 700ms ease;
   }
 
+  /* Calms the relief right behind the word. It fades out on every side, so it
+     never cuts into the node above. */
+  :global([data-mesh-label])::before {
+    content: "";
+    position: absolute;
+    inset: -4px -10px;
+    z-index: -1;
+    background: radial-gradient(
+      closest-side,
+      rgb(238 242 249 / 0.95),
+      rgb(238 242 249 / 0.7) 55%,
+      transparent
+    );
+  }
+
   :global([data-mesh-label][data-kind="store"]) {
-    color: var(--color-muted);
-    font-size: 9px;
+    color: var(--color-body);
+    font-size: 10px;
+  }
+
+  /* The crest behind hangs lower than the mesh, by an amount that follows the
+     width of both. */
+  figure {
+    container-type: inline-size;
+  }
+
+  figcaption {
+    margin-top: calc(20cqw + 0.75rem);
+  }
+
+  @media (min-width: 64rem) {
+    figcaption {
+      margin-top: calc(23.5cqw + 0.75rem);
+    }
   }
 
   :global([data-mesh-ready] [data-mesh-label]) {
@@ -47,34 +88,37 @@ import HeroTopology from "./HeroTopology.astro";
 </style>
 
 <script>
+  import { points } from "../lib/hero-points";
+
   type Node = {
     id: string;
     label: string;
-    kind: "client" | "gateway" | "service" | "store";
+    kind: "client" | "gateway" | "broker" | "service" | "store";
     pos: [number, number, number];
   };
 
   const NODES: Node[] = [
     { id: "client", label: "client", kind: "client", pos: [-3.15, 0.25, 0.2] },
-    { id: "gateway", label: "gateway", kind: "gateway", pos: [-1.05, 0, 0] },
-    { id: "auth", label: "auth", kind: "service", pos: [0.75, 1.62, -0.65] },
+    { id: "gateway", label: "gateway", kind: "gateway", pos: [-1.75, 0, 0] },
+    { id: "nats", label: "NATS", kind: "broker", pos: [-0.35, -0.05, 0.15] },
+    { id: "auth", label: "auth", kind: "service", pos: [1.0, 1.62, -0.65] },
     {
       id: "products",
       label: "products",
       kind: "service",
-      pos: [1.05, 0.42, 0.85],
+      pos: [1.3, 0.42, 0.85],
     },
     {
       id: "orders",
       label: "orders",
       kind: "service",
-      pos: [0.85, -0.82, -0.5],
+      pos: [1.1, -0.82, -0.5],
     },
     {
       id: "payments",
       label: "payments",
       kind: "service",
-      pos: [0.6, -1.9, 0.7],
+      pos: [0.85, -1.9, 0.7],
     },
     { id: "mongo", label: "MongoDB", kind: "store", pos: [2.65, 2.15, -1.05] },
     { id: "sqlite", label: "SQLite", kind: "store", pos: [2.9, 0.72, 1.2] },
@@ -97,13 +141,15 @@ import HeroTopology from "./HeroTopology.astro";
 
   const EDGES: [string, string][] = [
     ["client", "gateway"],
-    ...SERVICES.map((s) => ["gateway", s] as [string, string]),
+    ["gateway", "nats"],
+    ...SERVICES.map((s) => ["nats", s] as [string, string]),
     ...SERVICES.map((s) => [s, STORE_OF[s]] as [string, string]),
   ];
 
   const SIZE: Record<Node["kind"], number> = {
     client: 20,
     gateway: 46,
+    broker: 36,
     service: 30,
     store: 16,
   };
@@ -116,9 +162,13 @@ import HeroTopology from "./HeroTopology.astro";
   const start = async () => {
     if (!root || !canvas || !fallback || !labelHost) return;
 
-    // Bail before loading three if the browser cannot render it at all.
+    // Bail before loading three if the browser cannot render it at all. The
+    // first try comes back empty when the processor would do the drawing.
     const probe = document.createElement("canvas");
-    if (!probe.getContext("webgl2") && !probe.getContext("webgl")) return;
+    const card = probe.getContext("webgl2", {
+      failIfMajorPerformanceCaveat: true,
+    });
+    if (!card && !probe.getContext("webgl2")) return;
 
     let THREE: typeof import("../lib/three-min");
     try {
@@ -171,7 +221,9 @@ import HeroTopology from "./HeroTopology.astro";
         new THREE.LineBasicMaterial({
           color: MUTED,
           transparent: true,
-          opacity: 0.45,
+          opacity: 0.8,
+          // Otherwise the lines cut through the nodes they end at.
+          depthWrite: false,
         }),
       ),
     );
@@ -219,6 +271,9 @@ import HeroTopology from "./HeroTopology.astro";
           float core = smoothstep(0.26, 0.04, d);
           float a = (halo * 0.30 + core * uCore) * mix(0.6, 1.0, vFade);
           gl_FragColor = vec4(vColor, a);
+          // THREE.Color holds linear values. Without this the palette blue
+          // renders as navy and the amber as red-orange.
+          #include <colorspace_fragment>
         }`,
     };
 
@@ -262,7 +317,7 @@ import HeroTopology from "./HeroTopology.astro";
     const spawn = () => {
       if (live.length >= MAX) return;
       const svc = SERVICES[(Math.random() * SERVICES.length) | 0];
-      const ids = ["client", "gateway", svc, STORE_OF[svc]];
+      const ids = ["client", "gateway", "nats", svc, STORE_OF[svc]];
       live.push({
         route: ids.map((id) => vec(byId.get(id)!)),
         ends: ids.map((id) => NODES.findIndex((n) => n.id === id)),
@@ -326,13 +381,18 @@ import HeroTopology from "./HeroTopology.astro";
     const resize = () => {
       const r = root.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(dpr);
       renderer.setSize(r.width, r.height, false);
-      // gl_PointSize is in device pixels, so without this the nodes look
-      // proportionally huge on a narrow phone canvas.
+      // Shrink the nodes with the canvas so they are not huge on a phone, then
+      // scale by the pixel ratio: gl_PointSize is in device pixels, so without
+      // it every node is half size on a high-DPI screen.
       const s = Math.min(1, r.width / 520);
-      nodeMat.uniforms.uScale.value = s;
-      pkMat.uniforms.uScale.value = s;
+      nodeMat.uniforms.uScale.value = s * dpr;
+      pkMat.uniforms.uScale.value = s * dpr;
+      labelled.forEach((n, i) => {
+        labelEls[i].style.setProperty("--gap", `${SIZE[n.kind] * s * 0.5}px`);
+      });
       camera.aspect = r.width / r.height;
       camera.updateProjectionMatrix();
     };
@@ -347,25 +407,34 @@ import HeroTopology from "./HeroTopology.astro";
     let clock = 0;
 
     const frame = (now: number) => {
+      if (running) raf = requestAnimationFrame(frame);
+      // The processor draws every frame when there is no graphics card, so
+      // there it stops at about 60 a second, whatever the screen can show.
+      if (!card && now - last < 13) return;
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       clock += dt;
 
+      // Eased by time and not by frame, so the mesh follows the pointer at the
+      // same pace on a 60 Hz and on a 240 Hz screen.
+      const lead = 1 - Math.exp(-22 * dt);
+      const turn = 1 - Math.exp(-17 * dt);
+
       // ease the pointer itself so a fast flick doesn't snap the view
-      ptrX += (aimX - ptrX) * 0.09;
-      ptrY += (aimY - ptrY) * 0.09;
+      ptrX += (aimX - ptrX) * lead;
+      ptrY += (aimY - ptrY) * lead;
 
       const driftY = calm ? 0.22 : Math.sin(clock * 0.13) * 0.3;
       const driftX = calm ? -0.1 : Math.sin(clock * 0.1) * 0.1;
       const targetY = driftY + ptrX * 0.34;
       const targetX = driftX - ptrY * 0.22;
-      group.rotation.y += (targetY - group.rotation.y) * 0.07;
-      group.rotation.x += (targetX - group.rotation.x) * 0.07;
+      group.rotation.y += (targetY - group.rotation.y) * turn;
+      group.rotation.x += (targetX - group.rotation.x) * turn;
 
       // shifting the camera as well as rotating the graph is what actually
       // reads as depth — rotation alone just looks like the object turning
-      camera.position.x += (ptrX * 0.9 - camera.position.x) * 0.07;
-      camera.position.y += (-ptrY * 0.55 - camera.position.y) * 0.07;
+      camera.position.x += (ptrX * 0.9 - camera.position.x) * turn;
+      camera.position.y += (-ptrY * 0.55 - camera.position.y) * turn;
       camera.lookAt(0, 0, 0);
 
       acc += dt * 7.4;
@@ -414,20 +483,21 @@ import HeroTopology from "./HeroTopology.astro";
       nodeGeo.attributes.aSize.needsUpdate = true;
 
       group.updateMatrixWorld();
-      const r = renderer.domElement;
-      labelled.forEach((node, i) => {
+      NODES.forEach((node, i) => {
         proj
           .set(...node.pos)
           .applyMatrix4(group.matrixWorld)
           .project(camera);
-        const el = labelEls[i];
-        el.style.left = `${(proj.x * 0.5 + 0.5) * 100}%`;
-        el.style.top = `${(-proj.y * 0.5 + 0.5) * 100}%`;
+        const x = proj.x * 0.5 + 0.5;
+        const y = -proj.y * 0.5 + 0.5;
+        points.set([x, y], i * 2);
+        const el = labelEls[labelled.indexOf(node)];
+        if (!el) return;
+        el.style.left = `${x * 100}%`;
+        el.style.top = `${y * 100}%`;
       });
-      void r;
 
       renderer.render(scene, camera);
-      if (running) raf = requestAnimationFrame(frame);
     };
 
     // Only run while the hero is on screen — a WebGL loop behind the fold is
@@ -451,11 +521,14 @@ import HeroTopology from "./HeroTopology.astro";
       running = false;
       cancelAnimationFrame(raf);
       canvas.style.opacity = "0";
-      fallback.style.visibility = "visible";
+      root.removeAttribute("data-mesh-ready");
+      fallback.style.opacity = "1";
     });
 
-    // hand over from the static schematic
-    fallback.style.visibility = "hidden";
+    // Hand over from the static schematic. Opacity rather than visibility: the
+    // SVG's description is the only text alternative this figure has, and
+    // visibility: hidden would take it away from screen readers.
+    fallback.style.opacity = "0";
     canvas.classList.remove("opacity-0");
     root.setAttribute("data-mesh-ready", "");
     raf = requestAnimationFrame(frame);

@@ -6,7 +6,10 @@ import TechIcon from "./TechIcon.astro";
 
 <section class="border-b border-rule py-16 md:py-20" id="skills">
   <div class="mx-auto max-w-5xl space-y-10 px-6 md:px-8">
-    <SectionHeading label="Stack" title="The stack, by where it sits" />
+    <SectionHeading
+      title="What I work with"
+      lede="From the browser to the cluster, in the order a request meets them."
+    />
 
     <div class="border border-rule bg-raised" data-reveal>
       {
@@ -17,17 +20,12 @@ import TechIcon from "./TechIcon.astro";
               i > 0 && "border-t border-rule",
             ]}
           >
-            <div class="flex items-baseline gap-2.5">
-              <span class="font-mono text-[11px] text-accent">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 class="font-heading text-[15px] font-semibold text-ink">
-                {layer.label}
-              </h3>
-            </div>
+            <h3 class="font-heading text-[15px] font-semibold text-ink">
+              {layer.label}
+            </h3>
             <ul class="flex flex-wrap gap-2">
               {layer.skills.map((skill) => (
-                <li class="inline-flex items-center gap-1.5 rounded border border-rule bg-surface px-2.5 py-1.5 font-mono text-xs whitespace-nowrap text-body">
+                <li class="inline-flex items-center gap-1.5 rounded border border-accent/40 bg-accent-soft px-2.5 py-1.5 font-mono text-xs whitespace-nowrap text-accent">
                   <TechIcon icon={skill.icon} />
                   {skill.name}
                 </li>
@@ -38,25 +36,25 @@ import TechIcon from "./TechIcon.astro";
       }
     </div>
 
-    <p
-      class="flex items-center gap-2 font-mono text-xs text-muted"
+    <dl
+      class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)] md:text-base"
       data-reveal
-      style="--reveal-delay:60ms"
     >
-      <TechIcon icon={learning.icon} />
-      {learning.name} — learning now, not production-ready yet
-    </p>
-
-    <div
-      class="flex flex-wrap gap-x-6 gap-y-1 border-t border-rule pt-6 font-mono text-sm text-muted"
-    >
-      {
-        languages.map((lang) => (
-          <span>
-            {lang.language} <span class="text-body">({lang.level})</span>
-          </span>
-        ))
-      }
-    </div>
+      <dt class="text-muted">Learning now</dt>
+      <dd class="flex flex-wrap gap-x-5 gap-y-1 text-body">
+        {
+          learning.map((skill) => (
+            <span class="inline-flex items-center gap-2">
+              <TechIcon icon={skill.icon} class="size-4" />
+              {skill.name}
+            </span>
+          ))
+        }
+      </dd>
+      <dt class="mt-3 text-muted sm:mt-0">Languages</dt>
+      <dd class="text-body">
+        {languages.map((l) => `${l.language} (${l.level})`).join(", ")}
+      </dd>
+    </dl>
   </div>
 </section>

@@ -9,7 +9,7 @@ export interface SkillLayer {
   skills: Skill[];
 }
 
-/** Ordered the way a request travels through a system, not by confidence. */
+/** In the order a request meets them. */
 export const skillLayers: SkillLayer[] = [
   {
     label: "Interface",
@@ -26,6 +26,7 @@ export const skillLayers: SkillLayer[] = [
       { name: "Express", icon: "express" },
       { name: "NestJS", icon: "nestjs" },
       { name: "NATS", icon: "natsdotio" },
+      { name: "BullMQ" },
       { name: "GraphQL", icon: "graphql" },
       { name: "WebSockets" },
     ],
@@ -44,6 +45,7 @@ export const skillLayers: SkillLayer[] = [
       { name: "MongoDB", icon: "mongodb" },
       { name: "MySQL", icon: "mysql" },
       { name: "PostgreSQL", icon: "postgresql" },
+      { name: "Valkey / Redis", icon: "redis" },
       { name: "SQLite", icon: "sqlite" },
       { name: "Prisma", icon: "prisma" },
     ],
@@ -58,9 +60,9 @@ export const skillLayers: SkillLayer[] = [
   },
 ];
 
-export const learning: Skill = { name: "Go", icon: "go" };
+export const learning: Skill[] = [{ name: "Go", icon: "go" }];
 
 export const languages = [
-  { language: "Spanish", level: "Native" },
+  { language: "Spanish", level: "native" },
   { language: "English", level: "B2" },
 ];

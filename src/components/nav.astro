@@ -7,28 +7,29 @@ interface NavItem {
 const navItems: NavItem[] = [
   { label: "Experience", href: "#experience" },
   { label: "Projects", href: "#projects" },
+  { label: "AI", href: "#ai" },
   { label: "Skills", href: "#skills" },
   { label: "Education", href: "#education" },
   { label: "Contact", href: "#contact" },
 ];
 ---
 
-<header
-  class="sticky top-0 z-50 border-b border-rule bg-surface/95 backdrop-saturate-150"
->
+<header class="sticky top-0 z-50 border-b border-rule bg-surface">
   <nav
     aria-label="Primary"
     class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4 md:px-8"
   >
     <a
       href="#home"
+      data-nav-home
       class="shrink-0 font-mono text-sm font-semibold tracking-wide text-ink transition-colors duration-150 hover:text-accent"
     >
       AL<span class="text-accent">.</span>
     </a>
 
     <ul
-      class="scrollbar-hidden flex min-w-0 items-center gap-1 overflow-x-auto md:gap-2"
+      data-nav-list
+      class="nav-list scrollbar-hidden flex min-w-0 items-center gap-1 overflow-x-auto motion-safe:scroll-smooth md:gap-2"
     >
       {
         navItems.map((item) => (
@@ -54,6 +55,25 @@ const navItems: NavItem[] = [
     ),
   );
 
+  // On a phone the menu is wider than the screen, so it follows the marked link
+  // and fades on whichever side has more.
+  const list = document.querySelector<HTMLElement>("[data-nav-list]")!;
+
+  const follow = (link?: HTMLElement) => {
+    const start = link ? link.offsetLeft - list.offsetLeft : 0;
+    const spare = link ? list.clientWidth - link.offsetWidth : 0;
+    list.scrollTo({ left: start - spare / 2 });
+  };
+
+  const fade = () => {
+    const before = list.scrollLeft;
+    const after = list.scrollWidth - list.clientWidth - before;
+    list.style.setProperty("--before", before > 1 ? "28px" : "0px");
+    list.style.setProperty("--after", after > 1 ? "28px" : "0px");
+  };
+  list.addEventListener("scroll", fade, { passive: true });
+  new ResizeObserver(fade).observe(list);
+
   const setActive = (id: string | null) => {
     for (const link of links.values()) {
       link.classList.remove("active");
@@ -62,23 +82,84 @@ const navItems: NavItem[] = [
     const active = id ? links.get(id) : undefined;
     active?.classList.add("active");
     active?.setAttribute("aria-current", "true");
+    follow(active);
+  };
+
+  const inView = new Set<string>();
+  let atEnd = false;
+  let clicked = false;
+
+  const update = () => {
+    if (clicked) return;
+    setActive(atEnd ? "contact" : ([...inView].at(-1) ?? null));
   };
 
   const observer = new IntersectionObserver(
     (entries) => {
-      const visible = entries.find((entry) => entry.isIntersecting);
-      if (visible) setActive(visible.target.id);
+      for (const { isIntersecting, target } of entries) {
+        if (isIntersecting) inView.add(target.id);
+        else inView.delete(target.id);
+      }
+      update();
     },
     { rootMargin: "-20% 0px -70% 0px" },
   );
 
-  for (const id of links.keys()) {
+  // Contact is too short to scroll up to that line, so the end of the page
+  // counts as reaching it.
+  const endObserver = new IntersectionObserver(
+    ([entry]) => {
+      atEnd = entry.intersectionRatio >= 0.9;
+      update();
+    },
+    { threshold: 0.9 },
+  );
+  const footer = document.querySelector("footer");
+  if (footer) endObserver.observe(footer);
+
+  for (const [id, link] of links) {
     const section = document.getElementById(id);
     if (section) observer.observe(section);
+
+    // Education and Contact can end at the same scroll position, so a click
+    // keeps its own link marked until the reader scrolls again.
+    link.addEventListener("click", () => {
+      clicked = true;
+      setActive(id);
+    });
+  }
+
+  // No section is marked at the top of the page.
+  document.querySelector("[data-nav-home]")?.addEventListener("click", () => {
+    clicked = true;
+    setActive(null);
+  });
+
+  for (const type of ["wheel", "touchmove", "keydown"]) {
+    window.addEventListener(type, () => (clicked = false), { passive: true });
   }
 </script>
 
 <style>
+  .nav-list {
+    --before: 0px;
+    --after: 0px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--before),
+      black calc(100% - var(--after)),
+      transparent
+    );
+  }
+
+  /* Until the script has measured the menu. */
+  @media (max-width: 767px) {
+    .nav-list {
+      --after: 28px;
+    }
+  }
+
   .nav-link.active {
     color: var(--color-ink);
   }

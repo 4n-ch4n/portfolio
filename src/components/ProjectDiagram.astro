@@ -1,0 +1,163 @@
+---
+import { diagrams, type DiagramNode } from "../data/diagrams";
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const diagram = diagrams[id];
+const node = new Map(diagram?.nodes.map((n) => [n.id, n]));
+
+/** How far a line stays from the middle of a dot. */
+const clear = (n: DiagramNode) => (n.kind === "outside" ? 9 : 13);
+
+/** Runs from the edge of one dot to the edge of the other. */
+const path = (from: DiagramNode, to: DiagramNode, bend = 0) => {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const [ux, uy] = [(to.x - from.x) / length, (to.y - from.y) / length];
+  // The point a curved line is pulled towards. Halfway along if it is straight.
+  const pull = {
+    x: (from.x + to.x) / 2 - uy * bend,
+    y: (from.y + to.y) / 2 + ux * bend,
+  };
+  const at = (n: DiagramNode, gap: number) => {
+    const part = gap / Math.hypot(pull.x - n.x, pull.y - n.y);
+    const [x, y] = [n.x + (pull.x - n.x) * part, n.y + (pull.y - n.y) * part];
+    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+  };
+  const curve = bend ? `Q${pull.x.toFixed(1)} ${pull.y.toFixed(1)} ` : "L";
+  return `M${at(from, clear(from))} ${curve}${at(to, clear(to) + 1)}`;
+};
+
+const name = ({ x, y, side = "below", shift = 0 }: DiagramNode) =>
+  side === "right"
+    ? { x: x + 14, y: y + 4, "text-anchor": "start" }
+    : {
+        x: x + shift,
+        y: side === "above" ? y - 17 : y + 25,
+        "text-anchor": "middle",
+      };
+---
+
+{
+  diagram && (
+    <svg
+      viewBox={`0 0 340 ${diagram.height}`}
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label={diagram.description}
+      class="h-auto w-full"
+    >
+      <defs>
+        <marker
+          id={`${id}-tip`}
+          viewBox="0 0 6 6"
+          refX="5"
+          refY="3"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto"
+        >
+          <path d="M0.5 0.5 L5.5 3 L0.5 5.5 Z" class="tip" />
+        </marker>
+      </defs>
+
+      {diagram.lines.map((line) => (
+        <path
+          d={path(node.get(line.from)!, node.get(line.to)!, line.bend)}
+          class:list={["line", line.onFailure && "failure"]}
+          marker-end={`url(#${id}-tip)`}
+        />
+      ))}
+
+      {diagram.nodes.map((n) => (
+        <g class={n.kind}>
+          <circle cx={n.x} cy={n.y} r={n.kind === "outside" ? 7 : 11} />
+          <circle cx={n.x} cy={n.y} r={n.kind === "outside" ? 3.5 : 5.5} />
+        </g>
+      ))}
+
+      {diagram.lines.map(
+        ({ label }) =>
+          label && (
+            <text
+              x={label.x}
+              y={label.y}
+              text-anchor={label.anchor ?? "middle"}
+              class="note"
+            >
+              {label.text}
+            </text>
+          ),
+      )}
+      {diagram.nodes.map((n) => (
+        <text {...name(n)} class:list={["name", n.kind]}>
+          {n.label}
+        </text>
+      ))}
+    </svg>
+  )
+}
+
+<style>
+  .line {
+    fill: none;
+    stroke: #8995a7;
+    stroke-width: 1;
+  }
+
+  .line.failure {
+    stroke-dasharray: 3 3;
+  }
+
+  .tip {
+    fill: #8995a7;
+  }
+
+  /* A soft disc with a solid middle, like the lights in the hero. */
+  .service circle,
+  .job circle {
+    fill: var(--color-accent);
+  }
+
+  .outside circle {
+    fill: var(--color-muted);
+  }
+
+  circle:first-child {
+    opacity: 0.2;
+  }
+
+  /* Hollow, because it only runs once a day. */
+  .job circle:last-child {
+    fill: var(--color-surface);
+    stroke: var(--color-accent);
+    stroke-width: 1.75;
+  }
+
+  /* The outline in the page's colour keeps lines from touching the words. */
+  text {
+    font-family: var(--font-mono);
+    paint-order: stroke;
+    stroke: var(--color-surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  .name {
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--color-ink);
+  }
+
+  .name.outside {
+    fill: var(--color-body);
+    font-weight: 400;
+  }
+
+  .note {
+    font-size: 10.5px;
+    fill: var(--color-muted);
+  }
+</style>

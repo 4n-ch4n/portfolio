@@ -1,0 +1,84 @@
+---
+import ProjectDiagram from "./ProjectDiagram.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+const tools = [
+  "Claude Code",
+  "MCP",
+  "Agent skills",
+  "Hooks",
+  "Subagents",
+  "Google ADK",
+];
+
+/** The agents, hooks and skills of the document-processing project. */
+const setup =
+  "https://github.com/4n-ch4n/carbon-box-challenge/tree/main/.claude";
+---
+
+<section class="border-b border-rule py-16 md:py-24" id="ai">
+  <div class="mx-auto max-w-5xl space-y-10 px-6 md:px-8">
+    <SectionHeading title="How I work with AI" />
+
+    <div
+      class="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+      data-reveal
+    >
+      <div class="max-w-[340px] lg:order-last lg:pt-2">
+        <ProjectDiagram id="ai-workflow" />
+      </div>
+
+      <div class="space-y-5">
+        <div
+          class="max-w-[62ch] space-y-3 text-sm leading-relaxed text-body md:text-base"
+        >
+          <p>
+            Agents write code faster than I can, so my time goes into the spec
+            and the checks. I combine spec-driven and test-driven development:
+            first a written spec, then the tests, and only then the code.
+          </p>
+          <p>
+            The agent that wrote the code never reviews it. A second agent does,
+            told to be harsh, so nothing approves its own work. I read the
+            result too. In the document-processing project I corrected
+            controllers that crashed at runtime, and a Docker setup made for
+            production when I needed one for development.
+          </p>
+          <p>
+            I set the agents up with MCP servers, skills and hooks. The same
+            repo has a public example: a reviewer agent that can read the code
+            but not change it, hooks that format every edit and run the type
+            check, and skills with the project's rules.
+          </p>
+          <p>
+            I learned this on Claude Code, and it carries over to other agents.
+            I've also built agents with Google's Agent Development Kit (ADK),
+            and I passed Google Cloud's multi-agent challenge lab with 100%. It
+            gives you a brief and no steps, and you build and deploy the system
+            yourself.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          {
+            tools.map((tool) => (
+              <span class="rounded-md border border-rule bg-raised px-2.5 py-1 font-mono text-xs text-body">
+                {tool}
+              </span>
+            ))
+          }
+        </div>
+
+        <a
+          href={setup}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Agent setup of the document-processing project"
+          class="inline-block font-mono text-sm text-body underline decoration-rule underline-offset-4 transition-colors duration-150 hover:text-accent hover:decoration-accent"
+        >
+          Agent setup ↗
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

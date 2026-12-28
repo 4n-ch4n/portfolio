@@ -1,50 +1,66 @@
 [
   {
+    "id": "pgd",
+    "order": 1,
+    "company": "Publicis Global Delivery",
+    "role": "Junior Backend Engineer",
+    "startDate": "Sep 2026",
+    "endDate": "Present",
+    "location": "Medellín, Colombia",
+    "url": "https://www.publicisglobaldelivery.com/",
+    "summary": "I joined a multinational team on the backend of a global affiliate-marketing client. Publicis Global Delivery is part of Publicis Groupe, present in over 100 countries."
+  },
+  {
     "id": "iglua",
+    "order": 2,
     "company": "Iglua",
     "role": "Full Stack Developer",
     "startDate": "Feb 2025",
-    "endDate": "Present",
+    "endDate": "Sep 2026",
     "location": "Medellín, Colombia",
     "url": "https://iglua.com/",
+    "summary": "Iglua Órdenes is a SaaS for companies that run field operations: service orders, technician dispatch and support tickets. The team was small, so I worked on all five of its core microservices (MySQL for orders, MongoDB for the report templates each client defines) and on the Angular front end.",
     "highlights": [
       {
-        "title": "Iglua Órdenes",
-        "body": "A field-operations SaaS for service orders and technical support tickets. Five core microservices on a hybrid SQL/NoSQL architecture — relational integrity where orders need it, document storage where client-driven templates need to stay flexible."
+        "title": "Took reporting off paper",
+        "body": "I built the reporting service with Hono. It generates the PDF reports and streams them to cloud storage. The company used to run that process on paper."
       },
       {
-        "title": "Reporting engine",
-        "body": "Built with Hono and I/O streams. This is the piece that took the company's core business process off physical paper and into the product — the migration, not just the feature."
+        "title": "Stopped the rejected requests",
+        "body": "Generating PDFs under load was spiking the memory of the Kubernetes pods. I capped how many could render at once, which kept memory flat, but at peak the service answered 503. So I moved the work to a BullMQ queue on Valkey with its own worker, retries, stalled-job recovery and idempotent enqueueing, and the rejections stopped."
       },
       {
-        "title": "A production reliability fix",
-        "body": "The reporting pods were spiking memory under load in Kubernetes. I traced it to unbounded concurrency and added a strict max-concurrency mechanism, which flattened RAM usage under heavy traffic."
+        "title": "One request instead of several",
+        "body": "Filters, pagination and date ranges used to take several requests. I wrote a query engine that resolves them in one."
       },
       {
-        "title": "A centralized query engine",
-        "body": "Filtering, pagination, and date-range parameters used to mean several round trips. I consolidated them into single-trip API calls, cutting network overhead across every consuming service."
+        "title": "One package for shared code",
+        "body": "I put the query, date, HTTP and permission helpers in an npm package that the services import. GitHub Actions versions and publishes it."
       },
       {
-        "title": "Backend migration",
-        "body": "Led the migration of a new core service onto an InversifyJS dependency-injection architecture, so wiring is declared rather than hand-constructed and services can be swapped in tests."
+        "title": "Migrated the admin backend",
+        "body": "It went from Hono to Express with a domain-driven structure, and InversifyJS for dependency injection so parts can be swapped in tests."
       },
       {
-        "title": "Angular frontends",
-        "body": "Built with Signals and Reactive Forms to keep Zone.js overhead down, with PrimeNG for the heavier views — dynamic calendars, historical template comparisons."
+        "title": "Built the heavier Angular screens",
+        "body": "Among them the ticket calendar and the template history. I used PrimeNG for the components, and Signals and Reactive Forms to keep Zone.js overhead down."
       }
     ],
     "skillsUsed": [
       "TypeScript",
-      "NodeJS",
+      "Node.js",
       "Hono",
       "Express",
-      "MongoDB",
+      "InversifyJS",
+      "BullMQ",
+      "Valkey",
       "MySQL",
+      "MongoDB",
+      "Angular",
       "Docker",
       "Kubernetes",
-      "Angular",
-      "Microservices",
-      "Lambda",
+      "DigitalOcean",
+      "GitHub Actions",
       "Astro"
     ]
   }

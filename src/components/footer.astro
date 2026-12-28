@@ -3,10 +3,16 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="border-t border-rule py-8">
-  <div
-    class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 font-mono text-xs text-muted md:px-8"
-  >
-    <p>© {year} Anthony Londoño Calle</p>
-    <p>Built with Astro · Tailwind CSS</p>
+  <div class="mx-auto max-w-5xl space-y-5 px-6 text-muted md:px-8">
+    <p class="max-w-[62ch] text-sm">
+      The crest at the top has a cattleya (Colombia's national flower), the
+      mountains and river of Medellín, and my two surnames.
+    </p>
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-xs"
+    >
+      <p>© {year} Anthony Londoño Calle</p>
+      <p>Built with Astro and Tailwind CSS</p>
+    </div>
   </div>
 </footer>
